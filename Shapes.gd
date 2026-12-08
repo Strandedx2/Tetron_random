@@ -21,16 +21,17 @@ func _ready():
 		var data = ShapeData.new()
 		data.name = shape.name
 		data.color = shape.modulate
-		
-		var size = shape.columns
-		var s2 = size / 2
+
+		var grid_size = shape.columns
+		@warning_ignore("integer_division")
+		var s2 = grid_size / 2
 		data.coors = range(-s2, s2 + 1)
-		
+
 		# Remove the zero coordinate for even-sized grids
-		if size % 2 == 0:
-			data.coors.remove(s2)
+		if grid_size % 2 == 0:
+			data.coors.remove_at(s2)
 		#print(data.coors) # For testing purposes
-		data.grid = _get_grid(size, shape.get_children())
+		data.grid = _get_grid(grid_size, shape.get_children())
 		_shapes.append(data)
 
 

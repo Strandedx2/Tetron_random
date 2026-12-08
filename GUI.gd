@@ -7,30 +7,30 @@ var music = 0
 var sound = 0
 var min_vol
 
-var level = 1 setget set_level
-var score = 0 setget set_score
-var high_score = 0 setget set_high_score
-var lines = 0 setget set_lines
+var level = 1: set = set_level
+var score = 0: set = set_score
+var high_score = 0: set = set_high_score
+var lines = 0: set = set_lines
 
 signal button_pressed(button_name)
 
 func set_level(value):
-	find_node("Level").text = str(value)
+	find_child("Level").text = str(value)
 	level = value
 
 
 func set_score(value):
-	find_node("Score").text = str(value)
+	find_child("Score").text = str(value)
 	score = value
 
 
 func set_high_score(value):
-	find_node("HighScore").text = "%08d" % value
+	find_child("HighScore").text = "%08d" % value
 	high_score = value
 
 
 func set_lines(value):
-	find_node("Lines").text = str(value)
+	find_child("Lines").text = str(value)
 	lines = value
 
 
@@ -43,15 +43,15 @@ func reset_stats(_high_score = 0, _score = 0, _lines = 0, _level = 1):
 
 func settings(data):
 	self.high_score = data.high_score
-	find_node("Music").value = data.music
-	find_node("Sound").value = data.sound
+	find_child("Music").value = data.music
+	find_child("Sound").value = data.sound
 
 
 func _ready():
-	grid = find_node("Grid")
-	next = find_node("Next")
-	min_vol = find_node("Music").get_min()
-	find_node("Sound").set_min(min_vol)
+	grid = find_child("Grid")
+	next = find_child("Next")
+	min_vol = find_child("Music").get_min()
+	find_child("Sound").set_min(min_vol)
 	add_cells(grid, 200)
 	clear_all_cells()
 
@@ -97,11 +97,11 @@ func _on_Pause_button_down():
 
 
 func set_button_state(button, state):
-	find_node(button).set_disabled(state)
+	find_child(button).set_disabled(state)
 
 
 func set_button_text(button, text):
-	find_node(button).set_text(text)
+	find_child(button).set_text(text)
 
 
 func _on_AboutBox_popup_hide():

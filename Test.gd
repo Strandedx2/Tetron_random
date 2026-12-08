@@ -4,7 +4,7 @@ var shape: ShapeData
 
 func _on_PickShape_button_down():
 	shape = Shapes.get_shape()
-	$Shape.text = shape.name
+	$Shape3D.text = shape.name
 	_show_grid()
 
 
@@ -64,4 +64,4 @@ func _input(event):
 			dir = m.RIGHT
 		if new_pos != m.pos or dir != null:
 			m.move_shape(new_pos, dir)
-			get_tree().set_input_as_handled()
+			get_viewport().set_input_as_handled()

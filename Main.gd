@@ -27,7 +27,7 @@ var bonus = 0
 
 func _ready():
 	gui = $GUI
-	gui.connect("button_pressed", self, "_button_pressed")
+	gui.button_pressed.connect(_button_pressed)
 	gui.set_button_states(ENABLED)
 	cols = gui.grid.get_columns()
 	gui.reset_stats()
@@ -57,7 +57,6 @@ func move_shape(new_pos, dir = null):
 	return ok
 
 
-# warning-ignore:unused_argument
 func rotate(dir):
 	match dir:
 		ROTATE_LEFT:
@@ -83,11 +82,11 @@ func lock_shape_to_grid():
 
 func place_shape(index, add_tiles = false, lock = false, color = Color(0)):
 	var ok = true
-	var size = shape.coors.size()
+	var shape_size = shape.coors.size()
 	var offset = shape.coors[0]
 	var y = 0
-	while y < size and ok:
-		for x in size:
+	while y < shape_size and ok:
+		for x in shape_size:
 			if shape.grid[y][x]:
 				var grid_pos = index + (y + offset) * cols + x + offset
 				#print(grid_pos)
@@ -109,7 +108,7 @@ func _button_pressed(button_name):
 		"NewGame":
 			gui.set_button_states(DISABLED)
 			_start_game()
-		
+
 		"Pause":
 			if state == PLAYING:
 				gui.set_button_text("Pause", "Resume")
@@ -123,7 +122,7 @@ func _button_pressed(button_name):
 				pause(false)
 				if _music_is_on():
 					_music(PLAY)
-		
+
 		"Music":
 			# copy gui.music value to data
 			if state == PLAYING:
@@ -132,7 +131,7 @@ func _button_pressed(button_name):
 					_music(PLAY)
 				else:
 					_music(STOP)
-		
+
 		"Sound":
 			# copy gui.sound value to data
 			if _sound_is_on():
@@ -140,7 +139,7 @@ func _button_pressed(button_name):
 				print("Sound changed. Level: %d" % gui.sound)
 			else:
 				print("Sound off")
-		
+
 		"About":
 			gui.set_button_state("About", DISABLED)
 
@@ -192,14 +191,14 @@ func _input(event):
 		if event.is_action_released("ui_right"):
 			$RightTimer.stop()
 		if event.is_action_pressed("ui_up"):
-			if event.shift:
+			if event is InputEventKey and event.shift_pressed:
 				move_shape(pos, ROTATE_RIGHT)
 			else:
 				move_shape(pos, ROTATE_LEFT)
 		if event.is_action_pressed("ui_cancel"):
 			_game_over()
 		if event is InputEventKey:
-			get_tree().set_input_as_handled()
+			get_viewport().set_input_as_handled()
 
 
 func level_up():
@@ -302,6 +301,7 @@ func _on_Ticker_timeout():
 func check_rows():
 	var i = grid.size() - 1
 	var x = 0
+	@warning_ignore("integer_division")
 	var row_number = grid.size() / cols - 1
 	var rows = []
 	while i >= 0:
@@ -318,41 +318,40 @@ func check_rows():
 			x = 0
 			i -= cols # move i to next row
 			row_number -= 1
-	if rows.empty() == false:
+	if rows.is_empty() == false:
 		remove_rows(rows)
 
 
 func remove_rows(rows):
-		var rows_moved = 0
-		add_to_score(rows.size())
-		pause()
-		if _sound_is_on():
-			$SoundPlayer.play()
-		yield(get_tree().create_timer(0.3), "timeout")
-		pause(false)
-		remove_shape_from_grid()
-		for row_count in rows.size():	
-			# Hide cells
-			for n in cols:
-				gui.grid.get_child((rows[row_count] + rows_moved) * cols + n).modulate = Color(0)
-			# Move cells
-			var to = (rows[row_count] + rows_moved) * cols + cols - 1
-			var from = to - cols 
-			while from >= 0:
-				grid[to] = grid[from]
-				gui.grid.get_child(to).modulate = gui.grid.get_child(from).modulate
-				if from == 0: # Clear the top row
-					grid[from] = false
-					gui.grid.get_child(from).modulate = Color(0)
-				from -= 1
-				to -= 1
-			rows_moved += 1
-		add_shape_to_grid()
+	var rows_moved = 0
+	add_to_score(rows.size())
+	pause()
+	if _sound_is_on():
+		$SoundPlayer.play()
+	await get_tree().create_timer(0.3).timeout
+	pause(false)
+	remove_shape_from_grid()
+	for row_count in rows.size():
+		# Hide cells
+		for n in cols:
+			gui.grid.get_child((rows[row_count] + rows_moved) * cols + n).modulate = Color(0)
+		# Move cells
+		var to = (rows[row_count] + rows_moved) * cols + cols - 1
+		var from = to - cols
+		while from >= 0:
+			grid[to] = grid[from]
+			gui.grid.get_child(to).modulate = gui.grid.get_child(from).modulate
+			if from == 0: # Clear the top row
+				grid[from] = false
+				gui.grid.get_child(from).modulate = Color(0)
+			from -= 1
+			to -= 1
+		rows_moved += 1
+	add_shape_to_grid()
 
 
 func pause(value = true):
 	get_tree().paused = value
-
 
 
 func _on_LeftTimer_timeout():
@@ -371,16 +370,19 @@ func save_game():
 		"sound": gui.sound,
 		"high_score": gui.high_score
 	}
-	var file = File.new()
-	file.open(FILE_NAME, File.WRITE)
-	file.store_string(to_json(data))
-	file.close()
+	var file = FileAccess.open(FILE_NAME, FileAccess.WRITE)
+	if file:
+		file.store_string(JSON.stringify(data))
+		file.close()
 
 
 func load_game():
-	var file = File.new()
-	if file.file_exists(FILE_NAME):
-		file.open(FILE_NAME, File.READ)
-		var data = parse_json(file.get_as_text())
-		print(data)
-		gui.settings(data)
+	if FileAccess.file_exists(FILE_NAME):
+		var file = FileAccess.open(FILE_NAME, FileAccess.READ)
+		if file:
+			var json = JSON.new()
+			if json.parse(file.get_as_text()) == OK:
+				var data = json.get_data()
+				print(data)
+				gui.settings(data)
+			file.close()
